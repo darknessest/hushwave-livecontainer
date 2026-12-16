@@ -6,8 +6,7 @@ on:
     paths: [source.py, .github/workflows/source.yml]
   release:
     types: [published, edited, released, unpublished, deleted]
-  schedule:
-    - cron: '23 */6 * * *'
+  workflow_call:
   workflow_dispatch:
 
 permissions:
