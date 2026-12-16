@@ -1,0 +1,42 @@
+name: Verify owner-merged LiveContainer source
+
+on:
+  pull_request:
+    branches: [main]
+    types: [closed]
+
+permissions: {}
+
+jobs:
+  verify:
+    # Check GitHub's merge record before allocating a runner. Commits and PR
+    # authors alone do not identify the person who approved publication.
+    if: >-
+      github.repository_id == '1499118833' &&
+      github.repository_owner_id == '32790500' &&
+      github.event.repository.private == false &&
+      github.event.pull_request.merged == true &&
+      github.event.pull_request.merged_by.id == 32790500 &&
+      github.event.pull_request.head.repo.id == 1499118833 &&
+      github.actor_id == '32790500' &&
+      github.triggering_actor == 'darknessest' &&
+      github.run_attempt == '1'
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Fetch only the merged generator and catalog
+        env:
+          MERGE_SHA: ${{ github.event.pull_request.merge_commit_sha }}
+        run: |
+          [[ "$MERGE_SHA" =~ ^[0-9a-f]{40}$ ]]
+          for file in source.py source.json; do
+            curl --fail --silent --show-error --retry 2 --max-time 30 \
+              "https://raw.githubusercontent.com/darknessest/hushwave-livecontainer/$MERGE_SHA/$file" \
+              --output "$file"
+          done
+      - name: Verify the published catalog against stable releases
+        run: python3 source.py --check
+        env:
+          GH_TOKEN: ${{ github.token }}

@@ -18,16 +18,32 @@ Open **Hushwave** and tap **Install**. If Hushwave is already installed, choose 
 
 ## Publish an update
 
-Use a new release tag and increase the app version and build number. Attach the scanned IPA and matching source archive to a draft **in this repository**, then publish it as the latest stable release. For example, from a release folder with a new tag in `TAG`, run
+The feed changes when the owner merges the generated `source.json` into `main`. Publishing a release alone leaves the feed unchanged. Keep your existing LiveContainer source URL.
 
-```sh
-gh release create "$TAG" --repo darknessest/hushwave-livecontainer --target main --latest \
-  --title "Hushwave $TAG" --notes "Install Hushwave.ipa in LiveContainer." \
-  Hushwave.ipa Hushwave-source.zip Install.md Verification.md SHA256SUMS
-```
+1. From the owner account, publish the scanned IPA and matching source with a new tag, version and build number. Use the latest `main` for the tag. For example, from the release folder with `TAG` set to the new version tag, run
 
-The publishing workflow reads every stable release, puts GitHub’s latest first and commits the feed to main. It checks each IPA’s size, SHA-256 and embedded app identifier and reads the version, build and iOS minimum directly from the IPA. Drafts and prereleases stay out. Use a new tag for each build so old links keep working.
+   ```sh
+   gh release create "$TAG" --repo darknessest/hushwave-livecontainer --target main --latest \
+     --title "Hushwave $TAG" --notes "Install Hushwave.ipa in LiveContainer." \
+     Hushwave.ipa Hushwave-source.zip Install.md Verification.md SHA256SUMS
+   ```
 
-Withdrawing all stable releases clears the listing and keeps the source icon. If a stable release is missing either required file or an IPA fails verification, the workflow leaves the previous feed in place. Correct the release, then run **Actions → LiveContainer source → Run workflow** on `main`. The workflow uses GitHub’s temporary repository token. A release uploaded elsewhere will not trigger it.
+2. From a clean distribution checkout, prepare the catalog on a new branch. Use the same steps after a withdrawal, choosing a fresh branch name.
 
-**Scheduled source refresh** checks every six hours for missed events. [GitHub can pause scheduled workflows](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/disable-and-enable-workflows) after 60 days of inactivity. The release and manual triggers run independently. If you withdraw a release whose tag predates the workflow while the schedule is paused, run **LiveContainer source** manually on `main` to remove its link. Re-enable **Scheduled source refresh** in Actions to resume periodic checks.
+   ```sh
+   git fetch origin main
+   git switch -c "feed/$TAG" origin/main
+   python3 source.py
+   python3 source.py --check
+   git diff -- source.json
+   ```
+
+3. Review the version, URL, size and SHA-256 against the intended build. Commit only `source.json`, push the branch to this repository, then open a pull request into `main` and merge it as **darknessest**. The merge publishes exactly the reviewed file.
+
+The generator includes all stable releases with GitHub’s latest first. It verifies the owner of the release and both required uploads, the IPA size and digest, and the embedded app identifier. It reads version, build and minimum iOS from the IPA. Removing the last stable release produces an empty catalog with the same source icon. Fix incomplete releases before regenerating.
+
+## Verification and cost controls
+
+Only a same-repository pull request merged into `main` by the owner can start the verification job. GitHub may show a skipped entry for other closures. The check compares the merged catalog with public releases. It cannot change the feed or roll back a bad merge. If it fails, correct the release or merge a corrected catalog.
+
+The workflow uses a standard Ubuntu runner in this public repository, a read-only token and a ten-minute timeout. It has no scheduled, release, push or manual trigger, external actions, caches or artifact uploads. [GitHub’s Actions billing guide](https://docs.github.com/en/billing/concepts/product-billing/github-actions) describes free public runners. Keep the repository public and review workflow changes carefully before merging.
