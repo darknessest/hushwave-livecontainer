@@ -1,5 +1,6 @@
 """Generate LiveContainer's AltStore-compatible catalog from public GitHub releases."""
 
+import argparse
 import hashlib
 import io
 import json
@@ -10,16 +11,21 @@ import zipfile
 from pathlib import Path
 
 REPO = "darknessest/hushwave-livecontainer"
+OWNER_ID = 32790500
 ICON = f"https://raw.githubusercontent.com/{REPO}/main/icon.png"
 BUNDLE = "local.hushwave.chat"
 
 
 def release_version(release):
+    if release["author"]["id"] != OWNER_ID:
+        raise ValueError(f"{release['tag_name']} was not published by the owner")
     assets = {item["name"]: item for item in release["assets"]}
     for name in ("Hushwave.ipa", "Hushwave-source.zip"):
         asset = assets.get(name)
         if not asset or asset["state"] != "uploaded" or not asset["size"]:
             raise ValueError(f"{release['tag_name']} needs a complete {name}")
+        if asset["uploader"]["id"] != OWNER_ID:
+            raise ValueError(f"{name} was not uploaded by the owner")
     ipa = assets["Hushwave.ipa"]
     url = ipa["browser_download_url"]
     if not url.startswith(f"https://github.com/{REPO}/releases/download/"):
@@ -27,7 +33,7 @@ def release_version(release):
 
     # Use the same anonymous URL the phone will use. Never run or extract the app.
     data = subprocess.check_output([
-        "curl", "--fail", "--silent", "--show-error", "--location", "--proto", "=https",
+        "curl", "--globoff", "--fail", "--silent", "--show-error", "--location", "--proto", "=https",
         "--retry", "3", "--max-time", "180", url,
     ])
     digest = hashlib.sha256(data).hexdigest()
@@ -79,6 +85,9 @@ def catalog_app(stable, endpoint):
 
 
 def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--check", action="store_true", help="Verify source.json without writing it")
+    args = parser.parse_args()
     endpoint = f"repos/{REPO}/releases"
     pages = json.loads(subprocess.check_output([
         "gh", "api", "--paginate", "--slurp", endpoint + "?per_page=100"
@@ -90,7 +99,13 @@ def main():
     apps = [catalog_app(stable, endpoint)] if stable else []
     source = {"name": "Hushwave", "identifier": "local.hushwave.source",
               "iconURL": ICON, "tintColor": "61DFCE", "apps": apps}
-    Path("source.json").write_text(json.dumps(source, indent=2) + "\n", encoding="utf-8")
+    path = Path("source.json")
+    expected = json.dumps(source, indent=2) + "\n"
+    if args.check:
+        if path.read_text(encoding="utf-8") != expected:
+            raise SystemExit("Catalog differs from stable releases. Regenerate and review source.json.")
+    else:
+        path.write_text(expected, encoding="utf-8")
     print(f"{len(releases)} releases, {len(stable)} stable versions, {len(apps)} listed apps")
 
 
