@@ -55,20 +55,14 @@ def release_version(release):
     }
 
 
-def main():
-    endpoint = f"repos/{REPO}/releases"
-    pages = json.loads(subprocess.check_output([
-        "gh", "api", "--paginate", "--slurp", endpoint + "?per_page=100"
-    ]))
-    releases = [item for page in pages for item in page]
-    stable = [item for item in releases if not item["draft"] and not item["prerelease"]]
+def catalog_app(stable, endpoint):
     latest = json.loads(subprocess.check_output(["gh", "api", endpoint + "/latest"]))
     stable.sort(key=lambda r: (r["id"] == latest["id"], r["published_at"]), reverse=True)
-    if not stable or stable[0]["id"] != latest["id"]:
+    if stable[0]["id"] != latest["id"]:
         raise ValueError("Stable releases changed during refresh. Retry the workflow.")
     versions = [release_version(item) for item in stable]
     current = versions[0]
-    app = {
+    return {
         "name": "Hushwave",
         "developerName": "darknessest",
         "bundleIdentifier": BUNDLE,
@@ -82,10 +76,22 @@ def main():
         "downloadURL": current["downloadURL"],
         "size": current["size"],
     }
+
+
+def main():
+    endpoint = f"repos/{REPO}/releases"
+    pages = json.loads(subprocess.check_output([
+        "gh", "api", "--paginate", "--slurp", endpoint + "?per_page=100"
+    ]))
+    if not isinstance(pages, list) or not pages or not all(isinstance(p, list) for p in pages):
+        raise ValueError("Missing or invalid release listing")
+    releases = [item for page in pages for item in page]
+    stable = [item for item in releases if not item["draft"] and not item["prerelease"]]
+    apps = [catalog_app(stable, endpoint)] if stable else []
     source = {"name": "Hushwave", "identifier": "local.hushwave.source",
-              "iconURL": ICON, "tintColor": app["tintColor"], "apps": [app]}
+              "iconURL": ICON, "tintColor": "61DFCE", "apps": apps}
     Path("source.json").write_text(json.dumps(source, indent=2) + "\n", encoding="utf-8")
-    print(f"{len(releases)} releases, {len(versions)} stable versions. Latest: {current['version']}")
+    print(f"{len(releases)} releases, {len(stable)} stable versions, {len(apps)} listed apps")
 
 
 if __name__ == "__main__":
