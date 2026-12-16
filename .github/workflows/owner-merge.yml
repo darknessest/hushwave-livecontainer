@@ -25,9 +25,6 @@ jobs:
       contents: read
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    concurrency:
-      group: verify-livecontainer
-      cancel-in-progress: true
     steps:
       - name: Fetch only the merged generator and catalog
         env:
