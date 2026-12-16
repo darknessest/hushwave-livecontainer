@@ -1,0 +1,6 @@
+/app/
+/hushwave/
+.DS_Store
+*.ipa
+*.zip
+__pycache__/
