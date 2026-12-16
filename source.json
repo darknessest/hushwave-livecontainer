@@ -1,0 +1,32 @@
+{
+  "name": "Hushwave",
+  "identifier": "local.hushwave.source",
+  "iconURL": "https://raw.githubusercontent.com/darknessest/hushwave-livecontainer/main/icon.png",
+  "tintColor": "61DFCE",
+  "apps": [
+    {
+      "name": "Hushwave",
+      "developerName": "darknessest",
+      "bundleIdentifier": "local.hushwave.chat",
+      "subtitle": "Private chat on your iPhone",
+      "localizedDescription": "On-device chat with TensorFold and GGUF models. Choose and download a model in the app.",
+      "iconURL": "https://raw.githubusercontent.com/darknessest/hushwave-livecontainer/main/icon.png",
+      "tintColor": "61DFCE",
+      "versions": [
+        {
+          "version": "0.10",
+          "buildNumber": "10",
+          "date": "2026-12-16T11:09:02Z",
+          "minOSVersion": "17.0",
+          "size": 20799571,
+          "sha256": "f336ea2b8ecc73849878978c49e8bec7adbb7a56971a9c713a4c73eb5627d487",
+          "downloadURL": "https://github.com/darknessest/hushwave-livecontainer/releases/download/v0.10/Hushwave.ipa"
+        }
+      ],
+      "version": "0.10",
+      "versionDate": "2026-12-16T11:09:02Z",
+      "downloadURL": "https://github.com/darknessest/hushwave-livecontainer/releases/download/v0.10/Hushwave.ipa",
+      "size": 20799571
+    }
+  ]
+}
